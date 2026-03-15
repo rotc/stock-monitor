@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=360">
+  <title>Stock Monitor</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="app">
+    <!-- 顶部标题栏 -->
+    <header class="header">
+      <div class="header-left">
+        <svg class="header-logo" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+          <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+        </svg>
+        <h1 class="header-title">Stock Monitor</h1>
+      </div>
+      <div class="header-actions">
+        <button id="btn-search-toggle" class="header-btn" title="搜索股票">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+        </button>
+        <button id="btn-refresh" class="header-btn" title="刷新行情">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="23 4 23 10 17 10"></polyline>
+            <polyline points="1 20 1 14 7 14"></polyline>
+            <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+          </svg>
+        </button>
+        <button id="btn-settings" class="header-btn" title="邮件设置">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- 交易状态栏 -->
+    <div id="market-status" class="market-status"></div>
+
+    <!-- 搜索添加区域 -->
+    <div class="search-wrapper hidden" id="search-wrapper">
+      <div class="search-box">
+        <svg class="search-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="8"></circle>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+        <input type="text" id="search-input" placeholder="输入股票代码或名称搜索（支持A股/港股/美股）..." autocomplete="off">
+        <div id="search-suggestions" class="search-suggestions hidden"></div>
+      </div>
+    </div>
+
+    <!-- 股票列表区域 -->
+    <div class="stock-list-wrapper">
+      <div class="market-tabs" id="market-tabs">
+        <button class="market-tab active" data-market="all">全部</button>
+        <button class="market-tab" data-market="hk">港股</button>
+        <button class="market-tab" data-market="us">美股</button>
+        <button class="market-tab" data-market="a">A股</button>
+      </div>
+      <div class="stock-list-header">
+        <span class="col-name">名称/代码</span>
+        <span class="col-cap sortable" id="sort-cap" title="按市值排序">
+          市值 <span id="sort-cap-icon" class="sort-icon"></span>
+        </span>
+        <span class="col-price sortable" id="sort-price" title="按价格排序">
+          最新价 <span id="sort-price-icon" class="sort-icon"></span>
+        </span>
+        <span class="col-change sortable" id="sort-change" title="按涨跌幅排序">
+          涨跌幅 <span id="sort-change-icon" class="sort-icon"></span>
+        </span>
+      </div>
+
+      <div id="loading-spinner" class="loading-spinner hidden">
+        <div class="spinner"></div>
+        <span>加载中...</span>
+      </div>
+
+      <div id="empty-tip" class="empty-tip hidden">
+        <div class="empty-icon">
+          <svg viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.3">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+            <polyline points="14 2 14 8 20 8"></polyline>
+            <line x1="16" y1="13" x2="8" y2="13"></line>
+            <line x1="16" y1="17" x2="8" y2="17"></line>
+            <polyline points="10 9 9 9 8 9"></polyline>
+          </svg>
+        </div>
+        <p class="empty-title">暂无自选股票</p>
+        <p class="empty-sub">点击右上角搜索按钮添加股票</p>
+      </div>
+
+      <div id="stock-list" class="stock-list"></div>
+    </div>
+
+    <!-- 预警配置弹出面板 -->
+    <div id="alert-panel" class="modal-panel hidden">
+      <div class="modal-overlay alert-panel-overlay"></div>
+      <div class="modal-content">
+        <div class="modal-header">
+          <h3>
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+              <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+            </svg>
+            设置预警 - <span id="alert-stock-name"></span>
+          </h3>
+          <button id="alert-panel-close" class="modal-close">&times;</button>
+        </div>
+        <div class="modal-body">
+          <div class="form-group">
+            <label>价格上限（达到时提醒）</label>
+            <input type="number" id="alert-upper" step="0.01" placeholder="留空表示不设置">
+          </div>
+          <div class="form-group">
+            <label>价格下限（达到时提醒）</label>
+            <input type="number" id="alert-lower" step="0.01" placeholder="留空表示不设置">
+          </div>
+          <div class="form-group">
+            <label>提醒方式</label>
+            <div class="checkbox-group">
+              <label class="checkbox-label">
+                <input type="checkbox" id="alert-notify" checked>
+                <span class="checkbox-text">本地通知</span>
+              </label>
+              <label class="checkbox-label">
+                <input type="checkbox" id="alert-email">
+                <span class="checkbox-text">邮件提醒</span>
+              </label>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button id="alert-save" class="btn btn-primary">保存预警</button>
+            <button id="alert-delete" class="btn btn-danger hidden">删除预警</button>
+            <button id="alert-reset" class="btn btn-warning hidden">重置预警</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 邮件设置面板 -->
+    <div id="settings-panel" class="modal-panel hidden">
+      <div class="modal-overlay settings-panel-overlay"></div>
+      <div class="modal-content">
+        <div class="modal-header">
+          <h3>
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+              <polyline points="22,6 12,13 2,6"></polyline>
+            </svg>
+            邮件提醒配置
+          </h3>
+          <button id="settings-panel-close" class="modal-close">&times;</button>
+        </div>
+        <div class="modal-body">
+          <div class="form-group">
+            <label>收件人邮箱</label>
+            <input type="email" id="email-to" placeholder="your@email.com">
+          </div>
+          <div class="form-group">
+            <label>EmailJS Service ID</label>
+            <input type="text" id="emailjs-service" placeholder="service_xxxxxxx">
+          </div>
+          <div class="form-group">
+            <label>EmailJS Template ID</label>
+            <input type="text" id="emailjs-template" placeholder="template_xxxxxxx">
+          </div>
+          <div class="form-group">
+            <label>EmailJS Public Key</label>
+            <input type="text" id="emailjs-pubkey" placeholder="your_public_key">
+          </div>
+          <div class="modal-footer">
+            <button id="email-test" class="btn btn-secondary">测试发送</button>
+            <button id="email-save" class="btn btn-primary">保存配置</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 股票详情面板 -->
+    <div id="detail-panel" class="detail-panel hidden">
+      <div class="detail-header">
+        <button id="detail-back" class="detail-back-btn" title="返回">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="15 18 9 12 15 6"></polyline>
+          </svg>
+        </button>
+        <div class="detail-title">
+          <span id="detail-name" class="detail-stock-name"></span>
+          <span id="detail-code" class="detail-stock-code"></span>
+        </div>
+        <button id="detail-alert-btn" class="detail-action-btn" title="设置预警">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+            <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+          </svg>
+        </button>
+        <a id="detail-external" class="detail-external-btn" title="在新浪财经打开" target="_blank">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+            <polyline points="15 3 21 3 21 9"></polyline>
+            <line x1="10" y1="14" x2="21" y2="3"></line>
+          </svg>
+        </a>
+      </div>
+
+      <div class="detail-price-section">
+        <div class="detail-current-price" id="detail-price">--</div>
+        <div class="detail-change" id="detail-change">--</div>
+      </div>
+
+      <div class="detail-currency-row" id="detail-currency">
+      </div>
+
+      <div class="detail-quote-grid" id="detail-quote-grid">
+      </div>
+
+      <div class="detail-kline-section">
+        <div class="detail-kline-tabs">
+          <button class="detail-kline-tab active" data-period="day">日K</button>
+          <button class="detail-kline-tab" data-period="week">周K</button>
+          <button class="detail-kline-tab" data-period="month">月K</button>
+        </div>
+        <div class="detail-kline-chart" id="detail-kline-chart">
+          <canvas id="kline-canvas" width="332" height="200"></canvas>
+          <div id="kline-no-data" class="kline-no-data hidden">暂不支持该市场K线数据</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toast 通知 -->
+    <div id="toast" class="toast hidden"></div>
+  </div>
+
+  <script src="../utils/stock-api.js"></script>
+  <script src="../utils/storage.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

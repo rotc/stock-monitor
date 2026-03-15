@@ -1,0 +1,56 @@
+[
+  {
+    "id": 1,
+    "priority": 1,
+    "action": {
+      "type": "modifyHeaders",
+      "requestHeaders": [
+        {
+          "header": "Referer",
+          "operation": "set",
+          "value": "https://finance.sina.com.cn"
+        }
+      ]
+    },
+    "condition": {
+      "urlFilter": "||hq.sinajs.cn",
+      "resourceTypes": ["xmlhttprequest"]
+    }
+  },
+  {
+    "id": 2,
+    "priority": 1,
+    "action": {
+      "type": "modifyHeaders",
+      "requestHeaders": [
+        {
+          "header": "Referer",
+          "operation": "set",
+          "value": "https://finance.sina.com.cn"
+        }
+      ]
+    },
+    "condition": {
+      "urlFilter": "||suggest3.sinajs.cn",
+      "resourceTypes": ["xmlhttprequest"]
+    }
+  },
+  {
+    "id": 3,
+    "priority": 1,
+    "action": {
+      "type": "modifyHeaders",
+      "requestHeaders": [
+        {
+          "header": "Referer",
+          "operation": "set",
+          "value": "https://finance.sina.com.cn"
+        }
+      ]
+    },
+    "condition": {
+      "urlFilter": "||money.finance.sina.com.cn",
+      "resourceTypes": ["xmlhttprequest"]
+    }
+  }
+]

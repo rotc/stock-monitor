@@ -1,0 +1,48 @@
+{
+  "manifest_version": 3,
+  "name": "Stock Monitor - 自选股监控",
+  "version": "1.0.0",
+  "description": "自选股实时行情监控、涨跌幅排序、股价预警提醒的 Chrome 扩展插件",
+  "permissions": [
+    "storage",
+    "alarms",
+    "notifications",
+    "declarativeNetRequest",
+    "tabs"
+  ],
+  "declarative_net_request": {
+    "rule_resources": [
+      {
+        "id": "referer_rules",
+        "enabled": true,
+        "path": "rules/referer-rules.json"
+      }
+    ]
+  },
+  "host_permissions": [
+    "https://hq.sinajs.cn/*",
+    "https://suggest3.sinajs.cn/*",
+    "https://money.finance.sina.com.cn/*",
+    "https://api.emailjs.com/*",
+    "https://web.ifzq.gtimg.cn/*",
+    "https://qt.gtimg.cn/*",
+    "https://push2his.eastmoney.com/*"
+  ],
+  "action": {
+    "default_popup": "popup/index.html",
+    "default_title": "Stock Monitor",
+    "default_icon": {
+      "16": "assets/icon16.png",
+      "48": "assets/icon48.png",
+      "128": "assets/icon128.png"
+    }
+  },
+  "icons": {
+    "16": "assets/icon16.png",
+    "48": "assets/icon48.png",
+    "128": "assets/icon128.png"
+  },
+  "background": {
+    "service_worker": "background/service-worker.js"
+  }
+}
