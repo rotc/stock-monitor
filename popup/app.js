@@ -16,6 +16,8 @@ const AppState = {
   sortField: null,    // 'cap' | 'price' | 'change' | null
   sortMode: 'default', // 'default' | 'desc' | 'asc'
   marketFilter: 'all',
+  globalRanking: [],     // 全球市值排名数据
+  globalRankLoaded: false,
   refreshTimer: null,
   isLoading: false,
   currentAlertCode: '',
@@ -54,6 +56,9 @@ function initDOMRefs() {
   DOM.marketTabs = document.getElementById('market-tabs');
   DOM.btnSearchToggle = document.getElementById('btn-search-toggle');
   DOM.searchWrapper = document.getElementById('search-wrapper');
+  DOM.stockListHeader = document.getElementById('stock-list-header');
+  DOM.globalRankHeader = document.getElementById('global-rank-header');
+  DOM.globalRankList = document.getElementById('global-rank-list');
 
   DOM.alertPanel = document.getElementById('alert-panel');
   DOM.alertStockName = document.getElementById('alert-stock-name');
@@ -128,8 +133,25 @@ function bindEvents() {
     tab.addEventListener('click', () => {
       DOM.marketTabs.querySelectorAll('.market-tab').forEach(t => t.classList.remove('active'));
       tab.classList.add('active');
-      AppState.marketFilter = tab.dataset.market;
-      renderStockList();
+      const market = tab.dataset.market;
+      AppState.marketFilter = market;
+
+      if (market === 'global') {
+        // 切换到全球排名视图
+        DOM.stockListHeader.classList.add('hidden');
+        DOM.globalRankHeader.classList.remove('hidden');
+        DOM.stockList.classList.add('hidden');
+        DOM.globalRankList.classList.remove('hidden');
+        DOM.emptyTip.classList.add('hidden');
+        loadGlobalRanking();
+      } else {
+        // 切换回自选股视图
+        DOM.stockListHeader.classList.remove('hidden');
+        DOM.globalRankHeader.classList.add('hidden');
+        DOM.stockList.classList.remove('hidden');
+        DOM.globalRankList.classList.add('hidden');
+        renderStockList();
+      }
     });
   });
 
@@ -538,6 +560,7 @@ function updateTabCounts() {
 
   DOM.marketTabs.querySelectorAll('.market-tab').forEach(tab => {
     const market = tab.dataset.market;
+    if (market === 'global') return; // 全球排名 Tab 不显示数量
     const count = counts[market] || 0;
     const countEl = tab.querySelector('.tab-count');
     if (countEl) {
@@ -1188,5 +1211,80 @@ function drawKlineChart(ctx, canvas, data) {
     const x = padLeft + gap * i + gap / 2;
     const label = data[i].day.substring(5); // MM-DD
     ctx.fillText(label, x, H - 4);
+  }
+}
+
+// ===== 全球市值排名 =====
+
+async function loadGlobalRanking() {
+  if (AppState.globalRankLoaded && AppState.globalRanking.length > 0) {
+    renderGlobalRanking();
+    return;
+  }
+
+  DOM.globalRankList.innerHTML = `
+    <div class="global-rank-loading">
+      <div class="spinner"></div>
+      <span>加载全球市值排名...</span>
+    </div>
+  `;
+
+  try {
+    const ranking = await StockAPI.fetchGlobalRanking();
+    AppState.globalRanking = ranking;
+    AppState.globalRankLoaded = true;
+    renderGlobalRanking();
+  } catch (err) {
+    console.error('加载全球排名失败:', err);
+    DOM.globalRankList.innerHTML = `
+      <div class="global-rank-loading">
+        <span>加载失败，请稍后重试</span>
+      </div>
+    `;
+  }
+}
+
+function renderGlobalRanking() {
+  const ranking = AppState.globalRanking;
+  if (!ranking || ranking.length === 0) {
+    DOM.globalRankList.innerHTML = `
+      <div class="global-rank-loading">
+        <span>暂无排名数据</span>
+      </div>
+    `;
+    return;
+  }
+
+  DOM.globalRankList.innerHTML = ranking.map((item, index) => {
+    const rank = index + 1;
+    const rankClass = rank <= 3 ? 'top3' : '';
+    const marketLabel = item.market === 'hk' ? '港' : item.market === 'sh' ? '沪' : item.market === 'us' ? '美' : '深';
+    const capText = formatGlobalCap(item.capUSD);
+
+    return `
+      <div class="global-rank-item">
+        <div class="rank-number ${rankClass}">${rank}</div>
+        <div class="rank-company">
+          <div class="rank-company-name">${item.name}</div>
+          <div class="rank-company-code"><span class="market-tag market-${item.market}">${marketLabel}</span>${item.code}</div>
+        </div>
+        <div class="rank-marketcap">${capText}</div>
+      </div>
+    `;
+  }).join('');
+}
+
+/**
+ * 格式化全球排名市值（亿美元 -> 友好展示）
+ * @param {number} capUSD - 亿美元
+ * @returns {string}
+ */
+function formatGlobalCap(capUSD) {
+  if (capUSD >= 10000) {
+    return '$' + (capUSD / 10000).toFixed(2) + 'T';
+  } else if (capUSD >= 1) {
+    return '$' + capUSD.toFixed(0) + '亿';
+  } else {
+    return '$' + (capUSD * 10000).toFixed(0) + '万';
   }
 }

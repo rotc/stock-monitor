@@ -539,6 +539,103 @@ const StockAPI = (() => {
   }
 
   /**
+   * 获取全球公司市值排名（通过腾讯接口批量获取）
+   * 预定义全球知名大公司列表，实时获取市值数据
+   * @returns {Promise<Array<{name, code, market, capUSD}>>} 按市值降序排列
+   */
+  async function fetchGlobalRanking() {
+    // 全球知名大公司列表（code 为腾讯接口格式）
+    const GLOBAL_COMPANIES = [
+      { symbol: 'usAAPL', name: 'Apple', market: 'us', code: 'AAPL' },
+      { symbol: 'usNVDA', name: 'NVIDIA', market: 'us', code: 'NVDA' },
+      { symbol: 'usMSFT', name: 'Microsoft', market: 'us', code: 'MSFT' },
+      { symbol: 'usAMZN', name: 'Amazon', market: 'us', code: 'AMZN' },
+      { symbol: 'usGOOGL', name: 'Alphabet', market: 'us', code: 'GOOGL' },
+      { symbol: 'usMETA', name: 'Meta', market: 'us', code: 'META' },
+      { symbol: 'usTSLA', name: 'Tesla', market: 'us', code: 'TSLA' },
+      { symbol: 'usBRK.B', name: 'Berkshire Hathaway', market: 'us', code: 'BRK.B' },
+      { symbol: 'usAVGO', name: 'Broadcom', market: 'us', code: 'AVGO' },
+      { symbol: 'usLLY', name: 'Eli Lilly', market: 'us', code: 'LLY' },
+      { symbol: 'usJPM', name: 'JPMorgan Chase', market: 'us', code: 'JPM' },
+      { symbol: 'usV', name: 'Visa', market: 'us', code: 'V' },
+      { symbol: 'usWMT', name: 'Walmart', market: 'us', code: 'WMT' },
+      { symbol: 'usUNH', name: 'UnitedHealth', market: 'us', code: 'UNH' },
+      { symbol: 'usXOM', name: 'Exxon Mobil', market: 'us', code: 'XOM' },
+      { symbol: 'usMA', name: 'Mastercard', market: 'us', code: 'MA' },
+      { symbol: 'usCOST', name: 'Costco', market: 'us', code: 'COST' },
+      { symbol: 'usORCL', name: 'Oracle', market: 'us', code: 'ORCL' },
+      { symbol: 'usNFLX', name: 'Netflix', market: 'us', code: 'NFLX' },
+      { symbol: 'usCRM', name: 'Salesforce', market: 'us', code: 'CRM' },
+      { symbol: 'hk00700', name: '腾讯控股', market: 'hk', code: '00700' },
+      { symbol: 'hk09988', name: '阿里巴巴-W', market: 'hk', code: '09988' },
+      { symbol: 'hk09888', name: '百度集团-SW', market: 'hk', code: '09888' },
+      { symbol: 'hk03690', name: '美团-W', market: 'hk', code: '03690' },
+      { symbol: 'hk09618', name: '京东集团-SW', market: 'hk', code: '09618' },
+      { symbol: 'hk01810', name: '小米集团-W', market: 'hk', code: '01810' },
+      { symbol: 'hk09999', name: '网易-S', market: 'hk', code: '09999' },
+      { symbol: 'hk00941', name: '中国移动', market: 'hk', code: '00941' },
+      { symbol: 'sh601398', name: '工商银行', market: 'sh', code: '601398' },
+      { symbol: 'sh600519', name: '贵州茅台', market: 'sh', code: '600519' },
+      { symbol: 'sh601857', name: '中国石油', market: 'sh', code: '601857' },
+      { symbol: 'sh601288', name: '农业银行', market: 'sh', code: '601288' },
+      { symbol: 'sh601939', name: '建设银行', market: 'sh', code: '601939' },
+      { symbol: 'sh601988', name: '中国银行', market: 'sh', code: '601988' },
+      { symbol: 'sh600036', name: '招商银行', market: 'sh', code: '600036' },
+      { symbol: 'sh601318', name: '中国平安', market: 'sh', code: '601318' },
+      { symbol: 'sz000858', name: '五粮液', market: 'sz', code: '000858' },
+      { symbol: 'usTSM', name: 'TSMC', market: 'us', code: 'TSM' },
+      { symbol: 'usNVO', name: 'Novo Nordisk', market: 'us', code: 'NVO' },
+      { symbol: 'usSAP', name: 'SAP SE', market: 'us', code: 'SAP' },
+    ];
+
+    const rates = await fetchExchangeRate();
+    const results = [];
+
+    // 批量获取，每次最多 20 个
+    for (let i = 0; i < GLOBAL_COMPANIES.length; i += 20) {
+      const batch = GLOBAL_COMPANIES.slice(i, i + 20);
+      const symbols = batch.map(c => c.symbol).join(',');
+      const url = `https://qt.gtimg.cn/q=${symbols}`;
+
+      try {
+        const text = await apiFetch(url);
+        const lines = text.trim().split('\n');
+
+        for (let j = 0; j < lines.length; j++) {
+          const line = lines[j];
+          const parts = line.split('~');
+          if (parts.length < 46) continue;
+
+          const totalCap = parseFloat(parts[45]); // 亿
+          if (isNaN(totalCap) || totalCap <= 0) continue;
+
+          const company = batch[j];
+          if (!company) continue;
+
+          let capUSD = totalCap;
+          if (company.market === 'sh' || company.market === 'sz') {
+            if (rates.usdcny) capUSD = totalCap / rates.usdcny;
+          } else if (company.market === 'hk') {
+            if (rates.hkdcny && rates.usdcny) capUSD = totalCap * rates.hkdcny / rates.usdcny;
+          }
+
+          results.push({
+            name: company.name,
+            code: company.code,
+            market: company.market,
+            capUSD,
+          });
+        }
+      } catch (err) {
+        console.error('[StockAPI] 获取全球排名批次失败:', err);
+      }
+    }
+
+    results.sort((a, b) => b.capUSD - a.capUSD);
+    return results;
+  }
+
+  /**
    * 获取汇率数据
    * @returns {Promise<{usdcny: number, hkdcny: number}>}
    */
@@ -581,6 +678,7 @@ const StockAPI = (() => {
     fetchQuotes,
     fetchKline,
     fetchDetailKline,
+    fetchGlobalRanking,
     fetchExchangeRate,
     fetchMarketCap,
     isTradingTime,

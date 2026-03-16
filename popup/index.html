@@ -61,8 +61,9 @@
         <button class="market-tab" data-market="hk">港股</button>
         <button class="market-tab" data-market="us">美股</button>
         <button class="market-tab" data-market="a">A股</button>
+        <button class="market-tab" data-market="global">全球排名</button>
       </div>
-      <div class="stock-list-header">
+      <div class="stock-list-header" id="stock-list-header">
         <span class="col-name">名称/代码</span>
         <span class="col-cap sortable" id="sort-cap" title="按市值排序">
           市值 <span id="sort-cap-icon" class="sort-icon"></span>
@@ -73,6 +74,11 @@
         <span class="col-change sortable" id="sort-change" title="按涨跌幅排序">
           涨跌幅 <span id="sort-change-icon" class="sort-icon"></span>
         </span>
+      </div>
+      <div class="global-rank-header hidden" id="global-rank-header">
+        <span class="col-rank">#</span>
+        <span class="col-company">公司</span>
+        <span class="col-marketcap">市值 (USD)</span>
       </div>
 
       <div id="loading-spinner" class="loading-spinner hidden">
@@ -95,6 +101,7 @@
       </div>
 
       <div id="stock-list" class="stock-list"></div>
+      <div id="global-rank-list" class="stock-list hidden"></div>
     </div>
 
     <!-- 预警配置弹出面板 -->

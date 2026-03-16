@@ -865,20 +865,24 @@ body {
 }
 
 /* ===== Scrollbar ===== */
-.stock-list::-webkit-scrollbar {
+.stock-list::-webkit-scrollbar,
+#global-rank-list::-webkit-scrollbar {
   width: 4px;
 }
 
-.stock-list::-webkit-scrollbar-track {
+.stock-list::-webkit-scrollbar-track,
+#global-rank-list::-webkit-scrollbar-track {
   background: transparent;
 }
 
-.stock-list::-webkit-scrollbar-thumb {
+.stock-list::-webkit-scrollbar-thumb,
+#global-rank-list::-webkit-scrollbar-thumb {
   background: var(--bg-tertiary);
   border-radius: 2px;
 }
 
-.stock-list::-webkit-scrollbar-thumb:hover {
+.stock-list::-webkit-scrollbar-thumb:hover,
+#global-rank-list::-webkit-scrollbar-thumb:hover {
   background: var(--text-muted);
 }
 
@@ -1169,6 +1173,102 @@ body {
   transform: translate(-50%, -50%);
   color: var(--text-muted);
   font-size: 13px;
+}
+
+/* ===== Global Rank ===== */
+.global-rank-header {
+  display: flex;
+  align-items: center;
+  padding: 4px 12px;
+  font-size: 11px;
+  color: var(--text-muted);
+  border-bottom: 1px solid var(--border-color);
+  background: var(--bg-secondary);
+  flex-shrink: 0;
+}
+
+.col-rank {
+  width: 28px;
+  text-align: center;
+  flex-shrink: 0;
+}
+
+.col-company {
+  flex: 1;
+  min-width: 0;
+}
+
+.col-marketcap {
+  width: 120px;
+  text-align: right;
+  flex-shrink: 0;
+}
+
+.global-rank-item {
+  display: flex;
+  align-items: center;
+  padding: 7px 12px;
+  border-bottom: 1px solid var(--border-color);
+  transition: background var(--transition);
+}
+
+.global-rank-item:hover {
+  background: var(--bg-hover);
+}
+
+.rank-number {
+  width: 28px;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-muted);
+  flex-shrink: 0;
+  font-family: 'SF Mono', 'Fira Code', monospace;
+}
+
+.rank-number.top3 {
+  color: var(--color-up);
+}
+
+.rank-company {
+  flex: 1;
+  min-width: 0;
+}
+
+.rank-company-name {
+  font-weight: 600;
+  font-size: 13px;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rank-company-code {
+  font-size: 11px;
+  color: var(--text-muted);
+  font-family: 'SF Mono', 'Fira Code', monospace;
+}
+
+.rank-marketcap {
+  width: 120px;
+  text-align: right;
+  font-size: 13px;
+  font-weight: 700;
+  font-family: 'SF Mono', 'Fira Code', monospace;
+  color: var(--text-primary);
+  flex-shrink: 0;
+}
+
+.global-rank-loading {
+  text-align: center;
+  padding: 40px 20px;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.global-rank-loading .spinner {
+  margin: 0 auto 12px;
 }
 
 .detail-panel::-webkit-scrollbar {
